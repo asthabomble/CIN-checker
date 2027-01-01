@@ -1,25 +1,50 @@
 @import "tailwindcss";
 
 @theme {
-  /* Light professional palette */
-  --color-surface: #f8fafc;
+  /* Light theme surfaces & ink — FileSure-inspired palette */
+  --color-surface: #fafafa;
+  --color-surface-subtle: #f9fafb;
   --color-card: #ffffff;
-  --color-ink: #0f172a;
-  --color-ink-muted: #475569;
-  --color-line: #e2e8f0;
-  --color-accent: #1e3a8a;
-  --color-accent-hover: #1d4ed8;
+  --color-neutral-bg: #f2f2f2;
 
-  /* Status tokens */
-  --color-valid: #047857;
-  --color-valid-bg: #ecfdf5;
-  --color-warning: #b45309;
-  --color-warning-bg: #fffbeb;
-  --color-invalid: #be123c;
-  --color-invalid-bg: #fff1f2;
-  --color-neutral-bg: #f1f5f9;
+  --color-ink: #192839;
+  --color-ink-secondary: #545454;
+  --color-ink-muted: #6b6e78;
+  --color-ink-subtle: #8a8d96;
 
-  /* Typography */
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --color-line: #e5e7eb;
+  --color-line-strong: #d1d5db;
+
+  /* Brand purple tokens (#864d94 gives ~6.0:1 contrast with white text for WCAG AA) */
+  --color-brand: #864d94;
+  --color-brand-hover: #713e7e;
+  --color-brand-soft: #f6eff8;
+  --color-brand-ring: #f2e7f5;
+  --color-accent: #a860b9;
+
+  /* Semantic status tokens */
+  --color-valid: #15803d;
+  --color-valid-bg: #ecfdf3;
+  --color-valid-border: #bbf7d0;
+
+  --color-warn-ink: #a75707;
+  --color-warn-icon: #e07000;
+  --color-warn-bg: #fff6ed;
+  --color-warn-border: #fed7aa;
+
+  --color-invalid: #b91c1c;
+  --color-invalid-bg: #fef2f2;
+  --color-invalid-border: #fecaca;
+
+  /* Locally hosted Geist fonts with system fallbacks */
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-surface);
+    color: var(--color-ink);
+  }
 }
