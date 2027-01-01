@@ -4,7 +4,7 @@ import type { BatchResult } from './core/types';
 import { validateBatch } from './core/validate';
 import { InputPanel } from './components/InputPanel';
 import { ResultsTable } from './components/ResultsTable';
-import { SummaryBar } from './components/SummaryBar';
+import { SummaryBar, type ResultFilter } from './components/SummaryBar';
 import { SAMPLE_INPUT_TEXT } from './data/sampleInputs';
 
 export function App() {
@@ -13,9 +13,16 @@ export function App() {
   const [lastValidatedInput, setLastValidatedInput] = useState<string | null>(null);
   const [validationRunId, setValidationRunId] = useState<number>(0);
   const [isInputCollapsed, setIsInputCollapsed] = useState<boolean>(false);
+  const [activeFilter, setActiveFilter] = useState<ResultFilter>('all');
+  const [currentPage, setCurrentPage] = useState<number>(1);
   const [emptyError, setEmptyError] = useState<string | null>(null);
 
   const isOutdated = batch !== null && input !== lastValidatedInput;
+
+  const handleFilterChange = (nextFilter: ResultFilter) => {
+    setActiveFilter(nextFilter);
+    setCurrentPage(1);
+  };
 
   const runValidation = (rawText: string) => {
     if (rawText.trim().length === 0) {
@@ -29,6 +36,8 @@ export function App() {
     const nextBatch = validateBatch(rawText);
     setBatch(nextBatch);
     setLastValidatedInput(rawText);
+    setActiveFilter('all');
+    setCurrentPage(1);
     setValidationRunId((id) => id + 1);
   };
 
@@ -57,13 +66,15 @@ export function App() {
     setBatch(null);
     setLastValidatedInput(null);
     setIsInputCollapsed(false);
+    setActiveFilter('all');
+    setCurrentPage(1);
     setEmptyError(null);
   };
 
   return (
     <div className="flex min-h-screen flex-col bg-surface text-ink">
-      {/* Sticky header */}
-      <header className="sticky top-0 z-20 border-b border-line bg-card/95 backdrop-blur-xs">
+      {/* Solid sticky header */}
+      <header className="sticky top-0 z-20 border-b border-line bg-card">
         <div className="mx-auto flex h-[60px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
             <span
@@ -194,13 +205,15 @@ export function App() {
                 you validate again.
               </span>
             </div>
-            <button
-              type="button"
-              onClick={() => runValidation(input)}
-              className="inline-flex min-h-[32px] items-center rounded-[6px] bg-warn-ink px-3 text-xs font-medium text-white transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-warn-border"
-            >
-              Re-validate
-            </button>
+            {!isInputCollapsed && (
+              <button
+                type="button"
+                onClick={() => runValidation(input)}
+                className="inline-flex min-h-[32px] items-center rounded-[6px] bg-warn-ink px-3 text-xs font-medium text-white transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-warn-border"
+              >
+                Re-validate
+              </button>
+            )}
           </div>
         )}
 
@@ -208,9 +221,22 @@ export function App() {
         {batch === null ? (
           <EmptyState onTrySample={handleTrySampleAndValidate} />
         ) : (
-          <div className={`space-y-5 ${isOutdated ? 'opacity-80' : ''}`}>
-            <SummaryBar summary={batch.summary} />
-            <ResultsTable key={validationRunId} results={batch.results} />
+          <div className={`space-y-5 ${isOutdated ? 'opacity-85' : ''}`}>
+            <SummaryBar
+              summary={batch.summary}
+              activeFilter={activeFilter}
+              onSelectFilter={handleFilterChange}
+            />
+            <ResultsTable
+              key={validationRunId}
+              results={batch.results}
+              summary={batch.summary}
+              activeFilter={activeFilter}
+              onFilterChange={handleFilterChange}
+              page={currentPage}
+              onPageChange={setCurrentPage}
+              isOutdated={isOutdated}
+            />
           </div>
         )}
       </main>

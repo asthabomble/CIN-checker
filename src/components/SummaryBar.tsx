@@ -1,10 +1,23 @@
 import type { BatchSummary } from '../core/types';
 
+export type ResultFilter =
+  | 'all'
+  | 'valid'
+  | 'valid-unrecognised-code'
+  | 'invalid'
+  | 'unsupported'
+  | 'cin'
+  | 'llpin'
+  | 'warnings'
+  | 'duplicates';
+
 interface SummaryBarProps {
   readonly summary: BatchSummary;
+  readonly activeFilter: ResultFilter;
+  readonly onSelectFilter: (filter: ResultFilter) => void;
 }
 
-export function SummaryBar({ summary }: SummaryBarProps) {
+export function SummaryBar({ summary, activeFilter, onSelectFilter }: SummaryBarProps) {
   const announcement = [
     `Validated ${summary.total} identifier${summary.total === 1 ? '' : 's'}:`,
     `${summary.valid} valid format`,
@@ -15,16 +28,25 @@ export function SummaryBar({ summary }: SummaryBarProps) {
     `${summary.duplicates} duplicates.`,
   ].join(' ');
 
+  const handleToggle = (target: ResultFilter) => {
+    if (target === 'all') {
+      onSelectFilter('all');
+      return;
+    }
+    onSelectFilter(activeFilter === target ? 'all' : target);
+  };
+
   return (
     <section aria-labelledby="summary-heading" className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="summary-heading" className="text-sm font-semibold text-ink">
-          Validation Summary
+          Validation Summary{' '}
+          <span className="font-normal text-ink-muted">— click any metric to filter</span>
         </h2>
-        <p className="text-xs text-ink-muted">
+        <p className="text-xs font-medium text-ink-secondary">
           {summary.emptyLines > 0
-            ? `${summary.totalLines} input line${summary.totalLines === 1 ? '' : 's'} · ${summary.emptyLines} empty skipped`
-            : `${summary.totalLines} input line${summary.totalLines === 1 ? '' : 's'}`}
+            ? `${summary.totalLines.toLocaleString('en-IN')} input line${summary.totalLines === 1 ? '' : 's'} · ${summary.emptyLines.toLocaleString('en-IN')} empty skipped`
+            : `${summary.totalLines.toLocaleString('en-IN')} input line${summary.totalLines === 1 ? '' : 's'}`}
         </p>
       </div>
 
@@ -38,42 +60,63 @@ export function SummaryBar({ summary }: SummaryBarProps) {
         <StatTile
           label="Total Checked"
           value={summary.total}
-          detail="Unique + duplicate entries"
+          detail="Show all results"
           tone="neutral"
+          isActive={activeFilter === 'all'}
+          onClick={() => handleToggle('all')}
         />
         <StatTile
           label="Valid Format"
           value={summary.valid}
-          detail={`${summary.validCin} CIN · ${summary.validLlpin} LLPIN`}
+          detail={`${summary.validCin.toLocaleString('en-IN')} CIN · ${summary.validLlpin.toLocaleString('en-IN')} LLPIN`}
           tone="valid"
+          isActive={activeFilter === 'valid'}
+          onClick={() => handleToggle('valid')}
         />
         <StatTile
           label="Unrecognised Code"
           value={summary.unrecognisedCode}
           detail="Format OK, verify on MCA"
           tone="unrecognised"
+          isActive={activeFilter === 'valid-unrecognised-code'}
+          onClick={() => handleToggle('valid-unrecognised-code')}
         />
         <StatTile
           label="Invalid"
           value={summary.invalid}
           detail="Format or syntax errors"
           tone="invalid"
+          isActive={activeFilter === 'invalid'}
+          onClick={() => handleToggle('invalid')}
         />
         <StatTile
           label="Unsupported"
           value={summary.unsupported}
           detail="FCRN (out of scope)"
           tone="muted"
+          isActive={activeFilter === 'unsupported'}
+          onClick={() => handleToggle('unsupported')}
         />
       </div>
 
-      {/* Orthogonal / overlapping flags clearly separated */}
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-lg border border-line bg-surface-subtle px-4 py-2.5 text-xs">
-        <span className="text-ink-muted">
+      {/* Orthogonal / overlapping flags clearly separated & clickable */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-line bg-surface-subtle px-4 py-2 text-xs">
+        <span className="font-medium text-ink-secondary">
           Overlapping flags{' '}
-          <span className="hidden sm:inline">(counted inside the totals above):</span>
+          <span className="hidden font-normal text-ink-muted sm:inline">
+            (counted inside the totals above):
+          </span>
         </span>
-        <span className="inline-flex items-center gap-1.5 font-medium text-warn-ink">
+        <button
+          type="button"
+          onClick={() => handleToggle('warnings')}
+          aria-pressed={activeFilter === 'warnings'}
+          className={`inline-flex min-h-[30px] items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-medium transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-ring ${
+            activeFilter === 'warnings'
+              ? 'border-warn-ink bg-warn-bg text-warn-ink ring-1 ring-warn-ink/30'
+              : 'border-warn-border bg-card text-warn-ink hover:bg-warn-bg'
+          }`}
+        >
           <svg
             className="h-3.5 w-3.5 shrink-0"
             viewBox="0 0 20 20"
@@ -87,10 +130,23 @@ export function SummaryBar({ summary }: SummaryBarProps) {
             />
           </svg>
           <span>
-            Warnings: <strong className="font-mono tabular-nums">{summary.withWarnings}</strong>
+            Warnings:{' '}
+            <strong className="font-mono font-semibold tabular-nums">
+              {summary.withWarnings.toLocaleString('en-IN')}
+            </strong>
           </span>
-        </span>
-        <span className="inline-flex items-center gap-1.5 font-medium text-ink-secondary">
+        </button>
+
+        <button
+          type="button"
+          onClick={() => handleToggle('duplicates')}
+          aria-pressed={activeFilter === 'duplicates'}
+          className={`inline-flex min-h-[30px] items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-medium transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-ring ${
+            activeFilter === 'duplicates'
+              ? 'border-accent bg-brand-soft text-brand ring-1 ring-accent/30'
+              : 'border-line-strong bg-card text-ink-secondary hover:bg-neutral-bg hover:text-ink'
+          }`}
+        >
           <svg
             className="h-3.5 w-3.5 shrink-0"
             viewBox="0 0 20 20"
@@ -103,9 +159,12 @@ export function SummaryBar({ summary }: SummaryBarProps) {
             <path d="M4 13V5a1.5 1.5 0 0 1 1.5-1.5H13" strokeLinecap="round" />
           </svg>
           <span>
-            Duplicates: <strong className="font-mono tabular-nums">{summary.duplicates}</strong>
+            Duplicates:{' '}
+            <strong className="font-mono font-semibold tabular-nums">
+              {summary.duplicates.toLocaleString('en-IN')}
+            </strong>
           </span>
-        </span>
+        </button>
       </div>
     </section>
   );
@@ -118,48 +177,66 @@ interface StatTileProps {
   readonly value: number;
   readonly detail: string;
   readonly tone: TileTone;
+  readonly isActive: boolean;
+  readonly onClick: () => void;
 }
 
-const TONE_CLASSES: Readonly<Record<TileTone, { container: string; value: string; dot: string }>> = {
+const TONE_CLASSES: Readonly<
+  Record<TileTone, { base: string; active: string; value: string; dot: string }>
+> = {
   neutral: {
-    container: 'border-line bg-card',
+    base: 'border-line bg-card hover:border-line-strong hover:bg-surface-subtle',
+    active: 'border-accent bg-brand-soft/60 ring-2 ring-brand-ring',
     value: 'text-ink',
-    dot: 'bg-ink-muted',
+    dot: 'bg-ink-secondary',
   },
   valid: {
-    container: 'border-valid-border bg-valid-bg/60',
+    base: 'border-valid-border bg-valid-bg/50 hover:bg-valid-bg',
+    active: 'border-valid bg-valid-bg ring-2 ring-valid-border',
     value: 'text-valid',
     dot: 'bg-valid',
   },
   unrecognised: {
-    container: 'border-dashed border-warn-border bg-warn-bg/60',
+    base: 'border-dashed border-warn-border bg-warn-bg/50 hover:bg-warn-bg',
+    active: 'border-solid border-warn-ink bg-warn-bg ring-2 ring-warn-border',
     value: 'text-warn-ink',
     dot: 'bg-warn-icon',
   },
   invalid: {
-    container: 'border-invalid-border bg-invalid-bg/60',
+    base: 'border-invalid-border bg-invalid-bg/50 hover:bg-invalid-bg',
+    active: 'border-invalid bg-invalid-bg ring-2 ring-invalid-border',
     value: 'text-invalid',
     dot: 'bg-invalid',
   },
   muted: {
-    container: 'border-line bg-neutral-bg/70',
+    base: 'border-line bg-neutral-bg/60 hover:bg-neutral-bg',
+    active: 'border-ink-secondary bg-neutral-bg ring-2 ring-line-strong',
     value: 'text-ink-secondary',
     dot: 'bg-ink-muted',
   },
 };
 
-function StatTile({ label, value, detail, tone }: StatTileProps) {
+function StatTile({ label, value, detail, tone, isActive, onClick }: StatTileProps) {
   const styles = TONE_CLASSES[tone];
   return (
-    <div className={`rounded-xl border px-3.5 py-3 ${styles.container}`}>
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={isActive}
+      className={`w-full rounded-xl border px-3.5 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-ring ${
+        isActive ? styles.active : styles.base
+      }`}
+    >
       <div className="flex items-center gap-1.5 text-xs font-medium text-ink-secondary">
         <span className={`h-1.5 w-1.5 rounded-full ${styles.dot}`} aria-hidden="true" />
         <span>{label}</span>
       </div>
-      <p className={`mt-1.5 font-mono text-2xl font-semibold tabular-nums ${styles.value}`}>
+      <p
+        className={`mt-1 font-mono text-[28px] font-bold leading-9 tracking-tight tabular-nums ${styles.value}`}
+      >
         {value.toLocaleString('en-IN')}
       </p>
-      <p className="mt-0.5 text-[11px] leading-4 text-ink-muted">{detail}</p>
-    </div>
+      <p className="mt-0.5 text-[11px] leading-4 text-ink-secondary">{detail}</p>
+    </button>
   );
 }

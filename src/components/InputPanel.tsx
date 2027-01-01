@@ -150,7 +150,7 @@ export function InputPanel({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={handleKeyDown}
-        rows={6}
+        rows={4}
         spellCheck={false}
         autoCapitalize="characters"
         autoCorrect="off"
